@@ -732,28 +732,123 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ─── Loading overlay ───
-const LOADING_MIN_MS = 2000;
+// Show the loader only on the first page of a tab session and on refresh.
+// Intra-site navigation skips it to keep browsing fast. It hides as soon as
+// the DOM is ready (no longer waiting for every image/font), and slow images
+// fall back to skeleton shimmers instead of blocking the screen.
+const LOADING_MIN_MS = 300;
 const loadingStart = performance.now();
 
-function hideLoadingOverlay() {
+function getNavType() {
+  const entries = performance.getEntriesByType('navigation');
+  return entries && entries[0] ? entries[0].type : 'navigate';
+}
+
+function hasVisitedInSession() {
+  try { return sessionStorage.getItem('pfxLoaded') === '1'; }
+  catch (e) { return false; }
+}
+
+function markVisited() {
+  try { sessionStorage.setItem('pfxLoaded', '1'); } catch (e) {}
+}
+
+function shouldShowLoader() {
+  const type = getNavType();
+  if (type === 'reload') return true;            // refresh / hard reload
+  if (type === 'back_forward') return false;     // history navigation
+  return !hasVisitedInSession();                 // first page in this tab session
+}
+
+function finishLoading() {
   const overlay = document.querySelector('.loading-overlay');
-  if (!overlay || overlay.classList.contains('is-loaded')) return;
-  const elapsed = performance.now() - loadingStart;
-  const wait = Math.max(0, LOADING_MIN_MS - elapsed);
-  setTimeout(() => {
-    overlay.classList.add('is-loaded');
+  if (overlay) {
+    const elapsed = performance.now() - loadingStart;
+    const wait = Math.max(0, LOADING_MIN_MS - elapsed);
+    setTimeout(() => {
+      overlay.classList.add('is-loaded');
+      document.body.classList.add('loaded');
+    }, wait);
+  } else {
     document.body.classList.add('loaded');
-  }, wait);
+  }
 }
 
-if (document.readyState === 'complete') {
-  hideLoadingOverlay();
+function initImageSkeletons() {
+  document.querySelectorAll('img').forEach((img) => {
+    if (img.complete) return;
+    img.classList.add('is-skeleton');
+    const done = () => img.classList.remove('is-skeleton');
+    img.addEventListener('load', done, { once: true });
+    img.addEventListener('error', done, { once: true });
+  });
+}
+
+function skeletonizeNavText() {
+  var spans = [];
+  var selector = '.sidebar-nav a, .nav-group-items a, .sidebar-logo, .mobile-brand';
+  document.querySelectorAll(selector).forEach(function (root) {
+    if (root.querySelector('.nav-text-skeleton')) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    var n;
+    while ((n = walker.nextNode())) {
+      if (!n.nodeValue || !n.nodeValue.trim()) continue;
+      if (n.parentNode.closest('.nav-icon, .shortcut-keys, .kbd, .nav-text-skeleton')) continue;
+      nodes.push(n);
+    }
+    nodes.forEach(function (tn) {
+      var span = document.createElement('span');
+      span.className = 'nav-text-skeleton';
+      tn.parentNode.insertBefore(span, tn);
+      span.appendChild(tn);
+      spans.push(span);
+    });
+  });
+  return spans;
+}
+
+function revealNavText(spans) {
+  (spans || []).forEach(function (span) {
+    if (!span || !span.parentNode) return;
+    var text = document.createTextNode(span.textContent);
+    span.parentNode.insertBefore(text, span);
+    span.parentNode.removeChild(span);
+  });
+}
+
+function startLoading() {
+  if (shouldShowLoader()) {
+    markVisited();
+    var navSpans = skeletonizeNavText();
+    var revealNav = function () { revealNavText(navSpans); };
+    window.addEventListener('load', revealNav, { once: true });
+    if (document.readyState === 'complete') revealNav();
+    setTimeout(revealNav, 8000);
+    if (document.readyState === 'complete') {
+      finishLoading();
+    } else if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', finishLoading, { once: true });
+    } else {
+      finishLoading();
+    }
+    // Safety net: never let the overlay block the page indefinitely.
+    setTimeout(finishLoading, LOADING_MIN_MS + 1500);
+  } else {
+    // Intra-site navigation: reveal content immediately with no loader.
+    document.documentElement.setAttribute('data-pfx-loading', 'skip');
+    const overlay = document.querySelector('.loading-overlay');
+    if (overlay) overlay.classList.add('is-loaded');
+    document.body.classList.add('loaded');
+  }
+  initImageSkeletons();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', startLoading, { once: true });
 } else {
-  window.addEventListener('load', hideLoadingOverlay);
+  startLoading();
 }
-
-// Safety net: never let the overlay block the page, even if `load` never fires
-setTimeout(hideLoadingOverlay, LOADING_MIN_MS + 1500);
 
 // ─── Community Chat (in-page modal, markup lives in index.html) ───
 // The chat UI is inlined into index.html as #chatModal (assets/css/chat-modal.css

@@ -4237,6 +4237,44 @@ body.loaded .scroll-indicator {
   pointer-events: none;
 }
 
+/* Skip the loader pre-paint on intra-site navigation (set by the head guard) */
+html[data-pfx-loading="skip"] .loading-overlay {
+  display: none !important;
+}
+
+/* Skeleton shimmer for images still loading */
+img.is-skeleton {
+  background: linear-gradient(100deg, #1b1b1f 30%, #26262b 50%, #1b1b1f 70%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* Skeleton shimmer for navbar label text (icons left intact) */
+.nav-text-skeleton {
+  display: inline-block;
+  min-width: 56px;
+  min-height: 1.1em;
+  vertical-align: middle;
+  color: transparent !important;
+  background: linear-gradient(100deg, #1b1b1f 30%, #26262b 50%, #1b1b1f 70%);
+  background-size: 200% 100%;
+  border-radius: 6px;
+  animation: skeleton-shimmer 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  img.is-skeleton,
+  .nav-text-skeleton {
+    animation: none;
+    background: #1b1b1f;
+  }
+}
+
 .loading-logo {
   position: relative;
   width: 64px;
