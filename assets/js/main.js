@@ -799,3 +799,86 @@ setTimeout(hideLoadingOverlay, LOADING_MIN_MS + 1500);
     if (modal.classList.contains("open")) closeChat();
   });
 })();
+
+// ─── PROJECTS CAROUSEL (scoped to .pfx) ───
+(() => {
+  const root = document.querySelector('.pfx');
+  if (!root) return;
+  const stage = root.querySelector('.pfx-stage');
+  const cards = [...stage.querySelectorAll('.pfx-card')];
+  const dots = root.querySelector('.pfx-dots');
+  const status = root.querySelector('.pfx-status');
+  const title = (card) => card.querySelector('.pfx-title').textContent;
+  let active = 0;
+
+  const zoom = document.createElement('dialog');
+  zoom.className = 'pfx-zoom';
+  const zoomImg = zoom.appendChild(document.createElement('img'));
+  zoom.addEventListener('click', () => zoom.close());
+  root.append(zoom);
+
+  function show(index, announce = true) {
+    const n = cards.length;
+    active = (index + n) % n;
+    const hadFocus = stage.contains(document.activeElement);
+    // The chosen card swaps places with whichever card is in the center
+    const next = cards[active];
+    const center = cards.find((card) => card.dataset.pos === 'center');
+    if (next !== center) {
+      center.dataset.pos = next.dataset.pos;
+      next.dataset.pos = 'center';
+    }
+    cards.forEach((card, i) => {
+      const offset = (i - active + n) % n;
+      card.classList.toggle('is-active', offset === 0);
+      card.querySelector('.pfx-body').inert = offset !== 0;
+      dots.children[i].setAttribute('aria-current', String(offset === 0));
+    });
+    if (hadFocus) dots.children[active].focus({ preventScroll: true });
+    if (announce) status.textContent = `${title(cards[active])}, ${active + 1} of ${n}`;
+  }
+
+  cards.forEach((card, i) => {
+    const dot = dots.appendChild(document.createElement('button'));
+    dot.type = 'button';
+    dot.setAttribute('aria-label', `Show ${title(card)}`);
+    dot.addEventListener('click', () => show(i));
+    card.addEventListener('click', () => { if (i !== active) show(i); });
+    card.querySelector('.pfx-shot').addEventListener('click', (e) => {
+      if (i === active) return;
+      e.stopPropagation();
+      const img = card.querySelector('img');
+      zoomImg.src = img.src;
+      zoomImg.alt = img.alt;
+      zoom.showModal();
+    });
+  });
+
+  root.querySelectorAll('[data-step]').forEach((btn) =>
+    btn.addEventListener('click', () => show(active + Number(btn.dataset.step))));
+
+  root.addEventListener('keydown', (e) => {
+    if (zoom.open || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    show(active + (e.key === 'ArrowRight' ? 1 : -1));
+  });
+
+  // Swipe; also swallow the click that can follow a drag
+  let start = null, swiped = false;
+  stage.addEventListener('pointerdown', (e) => { start = [e.clientX, e.clientY]; swiped = false; });
+  stage.addEventListener('pointerup', (e) => {
+    if (!start) return;
+    const dx = e.clientX - start[0], dy = e.clientY - start[1];
+    start = null;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+      swiped = true;
+      show(active + (dx < 0 ? 1 : -1));
+    }
+  });
+  stage.addEventListener('pointercancel', () => { start = null; });
+  stage.addEventListener('click', (e) => {
+    if (swiped) { e.preventDefault(); e.stopPropagation(); swiped = false; }
+  }, true);
+
+  show(0, false);
+})();

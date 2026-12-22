@@ -4283,3 +4283,47 @@ body.loaded .scroll-indicator {
   }
 }
 
+/* ─── PROJECTS CAROUSEL (scoped to .pfx) ─── */
+.pfx .pfx-all { text-transform: uppercase; }
+.pfx .pfx-panel { container-type: inline-size; background: #09090b; color: #f4f4f5; border-radius: 16px; overflow: hidden; padding: 40px 0 20px; }
+.pfx .pfx-stage { display: grid; justify-items: center; perspective: 1200px; touch-action: pan-y; }
+.pfx .pfx-card {
+  --shift: min(52%, calc(50cqw - 50% - 8px));
+  --x: 0px; --y: 0px; --s: .84; --ry: 0deg; --rz: 0deg;
+  grid-area: 1 / 1; box-sizing: border-box; width: min(360px, 70cqw); display: flex; z-index: 1;
+  background: #131316; border: 1px solid #2a2a30; border-radius: 18px; padding: 18px;
+  box-shadow: 0 18px 40px rgb(0 0 0 / .45); cursor: pointer; filter: brightness(.55);
+  transform: translateX(var(--x)) translateY(var(--y)) scale(var(--s)) rotateY(var(--ry)) rotate(var(--rz));
+  transition: transform .45s cubic-bezier(.22,.8,.25,1), filter .35s, border-color .3s, box-shadow .35s;
+}
+.pfx .pfx-card[data-pos="center"] { z-index: 2; }
+.pfx .pfx-card[data-pos="left"]  { --x: calc(-1 * var(--shift)); --ry: 16deg; --rz: -6deg; }
+.pfx .pfx-card[data-pos="right"] { --x: var(--shift); --ry: -16deg; --rz: 6deg; }
+.pfx .pfx-card.is-active { z-index: 3; --s: 1; --ry: 0deg; --rz: 0deg; cursor: default; filter: none; border-color: #45454e; }
+@media (hover: hover) {
+  .pfx .pfx-card:hover { --y: -10px; --s: .88; border-color: #6a6a76; box-shadow: 0 28px 55px rgb(0 0 0 / .6); }
+  .pfx .pfx-card.is-active:hover { --s: 1.025; }
+  .pfx .pfx-card:not(.is-active):hover { filter: brightness(.85); }
+}
+.pfx .pfx-body { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; width: 100%; }
+.pfx .pfx-badge, .pfx .pfx-tag { font: 500 11px/1 "JetBrains Mono", monospace; border: 1px solid #33333a; border-radius: 99px; padding: 6px 10px; color: #c4c4cc; }
+.pfx .pfx-shot { width: 100%; aspect-ratio: 16 / 10; padding: 0; border: 1px solid #2a2a30; border-radius: 10px; overflow: hidden; background: #1b1b1f; cursor: zoom-in; }
+.pfx .pfx-shot img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
+.pfx .pfx-shot:hover img { transform: scale(1.03); }
+.pfx .pfx-title { margin: 4px 0 0; font-size: 26px; line-height: 1.15; letter-spacing: -.02em; color: #fff; }
+.pfx .pfx-desc { margin: 0; font-size: 14px; line-height: 1.6; color: #a1a1aa; }
+.pfx .pfx-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 6px; }
+.pfx .pfx-actions a, .pfx .pfx-nav [data-step] { font: 500 12px/1 "JetBrains Mono", monospace; text-transform: uppercase; text-decoration: none; color: #f4f4f5; background: transparent; border: 1px solid #3a3a42; border-radius: 8px; padding: 10px 14px; cursor: pointer; transition: background .2s, color .2s; }
+.pfx .pfx-actions a:hover, .pfx .pfx-nav [data-step]:hover { background: #f4f4f5; color: #09090b; }
+.pfx .pfx-nav { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 36px; }
+.pfx .pfx-nav[hidden] { display: none; }
+.pfx .pfx-dots { display: flex; }
+.pfx .pfx-dots button { width: 24px; height: 24px; border: 0; padding: 0; background: radial-gradient(circle, #52525b 3px, transparent 4px); cursor: pointer; }
+.pfx .pfx-dots button[aria-current="true"] { background: radial-gradient(circle, #fff 4px, transparent 5px); }
+.pfx :focus-visible { outline: 2px solid #8ab4ff; outline-offset: 2px; }
+.pfx .pfx-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pfx .pfx-zoom { padding: 0; border: 0; background: transparent; max-width: 92vw; max-height: 90vh; }
+.pfx .pfx-zoom::backdrop { background: rgb(0 0 0 / .85); }
+.pfx .pfx-zoom img { display: block; max-width: 92vw; max-height: 90vh; cursor: zoom-out; }
+@media (prefers-reduced-motion: reduce) { .pfx .pfx-card, .pfx .pfx-shot img { transition: none; } }
+
