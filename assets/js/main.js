@@ -45,27 +45,42 @@ if (menuToggle && menuToggleInput && sidebar && sidebarBackdrop) {
   });
 }
 
-// ─── GitHub Contribution Grid ───
+// ─── GitHub Contribution Dot Matrix ───
 const grid = document.getElementById("contribGrid");
-const levels = ["", "l1", "l2", "l3", "l4"];
+const githubSub = document.getElementById("githubSub");
 const seed = [
   0, 0, 0, 1, 0, 0, 2, 1, 0, 0, 0, 1, 3, 2, 1, 0, 0, 2, 1, 0, 0, 1, 4, 3, 2, 1,
   0, 0, 1, 2, 3, 4, 2, 1, 0, 1, 2, 0, 0, 1, 2, 3, 1, 0, 0, 1, 2, 1, 0, 0, 0, 1,
   0, 0, 2, 1, 0, 0, 0, 1, 3, 2, 1, 0,
 ];
 
-if (grid) {
-  for (let i = 0; i < 52 * 7; i++) {
-    const cell = document.createElement("div");
-    cell.className = "contrib-cell";
-    const r = Math.random();
-    if (r > 0.75) {
-      const s = seed[i % seed.length];
-      const lvl = levels[s] || "";
-      if (lvl) cell.classList.add(lvl);
-    }
-    grid.appendChild(cell);
+if (grid && githubSub) {
+  const total = 52 * 7;
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const start = new Date(now);
+  start.setDate(now.getDate() - (total - 1));
+  let grandTotal = 0;
+  const opts = { weekday: "short", month: "short", day: "numeric" };
+
+  for (let i = 0; i < total; i++) {
+    const level = seed[i % seed.length];
+    grandTotal += level;
+    const date = new Date(start);
+    date.setDate(start.getDate() + i);
+    const dot = document.createElement("div");
+    dot.className = "contrib-dot";
+    dot.dataset.level = level;
+    dot.dataset.count = level;
+    dot.dataset.date = date.toLocaleDateString(undefined, opts);
+    dot.title = level
+      ? `${level} contribution${level !== 1 ? "s" : ""} on ${dot.dataset.date}`
+      : `No contributions on ${dot.dataset.date}`;
+    dot.style.setProperty("--o", level ? [0.35, 0.55, 0.75, 1][level - 1] : 0.15);
+    grid.appendChild(dot);
   }
+
+  githubSub.textContent = `${grandTotal.toLocaleString()} CONTRIBUTIONS IN THE LAST YEAR`;
 }
 
 // ─── Theme Toggle ───
